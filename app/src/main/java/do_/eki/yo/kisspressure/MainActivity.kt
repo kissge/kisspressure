@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -143,6 +144,13 @@ private fun SettingsScreen(modifier: Modifier = Modifier) {
                     PermissionRow("他のアプリの上に重ねて表示（必須）", perms.overlay) {
                         context.startActivity(Permissions.overlaySettings(context))
                     }
+                    // Android 13 以降、ストア以外から入れたアプリはこの2つが「制限付き設定」になり、
+                    // そのままでは「アプリはアクセスを拒否されました」と出て許可できない
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !(perms.usage && perms.overlay)) {
+                        RestrictedSettingsGuide {
+                            context.startActivity(Permissions.appDetailsSettings(context))
+                        }
+                    }
                     if (perms.ankiInstalled) {
                         PermissionRow("AnkiDroid のデータを読む", perms.anki) {
                             requestPermission.launch(AnkiStats.PERMISSION)
@@ -230,6 +238,30 @@ private fun PermissionRow(
         Spacer(Modifier.width(8.dp))
         Text(label, Modifier.weight(1f))
         if (!granted) Button(onClick = onRequest) { Text("許可") }
+    }
+}
+
+@Composable
+private fun RestrictedSettingsGuide(onOpenAppInfo: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("「アプリはアクセスを拒否されました」と出て許可できないとき", fontWeight = FontWeight.Bold)
+            Text(
+                "このアプリは Play ストア以外から入れたので、Android がこの2つの権限を「制限付き設定」としてブロックしています。次の手順で解除してください。",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                "1. 上の「許可」を一度押し、ブロックのメッセージを出す（これをしないと次のメニューが出ません）\n" +
+                    "2. 下の「アプリ情報を開く」を押す\n" +
+                    "3. 右上の︙（メニュー）から「制限付き設定を許可」を選び、画面ロックの PIN や指紋で確認する\n" +
+                    "4. この画面に戻り、もう一度「許可」を押す",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Button(onClick = onOpenAppInfo) { Text("アプリ情報を開く") }
+        }
     }
 }
 
