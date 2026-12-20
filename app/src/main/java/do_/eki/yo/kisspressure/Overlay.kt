@@ -53,11 +53,12 @@ class Overlay(
             }
 
     fun show(
-        appLabel: String,
         usageMs: Long,
+        ankiCards: Int?,
         anki: AnkiResult?,
     ) {
-        usageText.text = "📱 今日の$appLabel：${formatDuration(usageMs)}"
+        val equivalent = if (ankiCards != null) "（Anki${ankiCards}枚分）" else ""
+        usageText.text = "📱 今日の雑魚アプリ：${formatDuration(usageMs)}$equivalent"
         ankiText.text =
             when (anki) {
                 null -> "📚 Anki：確認中…"

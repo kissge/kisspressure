@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -37,7 +36,6 @@ class PressureService : Service() {
     private var ankiFetchedAt = 0L
     private var ankiJob: Job? = null
     private var lastForeground: String? = null
-    private val labels = HashMap<String, String>()
 
     override fun onCreate() {
         super.onCreate()
@@ -84,13 +82,17 @@ class PressureService : Service() {
         val entered = fg != lastForeground
         lastForeground = fg
 
-        if (fg == null || fg !in prefs.targets) {
+        val targets = prefs.targets
+        if (fg == null || fg !in targets) {
             overlay.hide()
             return
         }
         // 対象アプリに入った瞬間と、開いている間は1分ごとに Anki を読み直す
         if (entered || now - ankiFetchedAt > ANKI_REFRESH_MS) refreshAnki(now)
-        overlay.show(labelOf(fg), tracker.usageOf(fg, now), anki)
+        val wastedMs = targets.sumOf { tracker.usageOf(it, now) }
+        val ankiMs = tracker.usageOf(AnkiStats.PACKAGE, now)
+        val cards = (anki as? AnkiResult.Studied)?.cards ?: 0
+        overlay.show(wastedMs, ankiCardEquivalent(wastedMs, ankiMs, cards), anki)
     }
 
     private fun refreshAnki(now: Long) {
@@ -102,14 +104,6 @@ class PressureService : Service() {
             }
     }
 
-    private fun labelOf(pkg: String): String =
-        labels.getOrPut(pkg) {
-            try {
-                packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
-            } catch (_: PackageManager.NameNotFoundException) {
-                pkg
-            }
-        }
 
     private fun buildNotification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)

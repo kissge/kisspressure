@@ -153,3 +153,16 @@ fun ankiDayStart(
     if (cal.timeInMillis > now) cal.add(Calendar.DAY_OF_MONTH, -1)
     return cal.timeInMillis
 }
+
+/**
+ * [wastedMs] が Anki 何枚分にあたるか。1枚あたりの時間は今日の Anki の使用時間 ÷ 学習枚数。
+ * 今日まだ Anki をやっていなくて1枚あたりの時間がわからなければ null。
+ */
+fun ankiCardEquivalent(
+    wastedMs: Long,
+    ankiMs: Long,
+    ankiCards: Int,
+): Int? {
+    if (ankiCards <= 0 || ankiMs <= 0) return null
+    return Math.round(wastedMs.toDouble() * ankiCards / ankiMs).toInt()
+}
